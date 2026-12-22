@@ -31,6 +31,7 @@ if ($in && isset($_POST['act']) && hash_equals($_SESSION['tok'], (string)($_POST
     else { $db = bv_db();
       if ($w === 'heute') $db->prepare('DELETE FROM hits WHERE day=?')->execute([date('Y-m-d')]);
       elseif ($w === 'alles') { $db->exec('DELETE FROM hits; DELETE FROM titles;'); $db->exec('VACUUM'); }
+      $sf = bv_dir() . '/logs.json'; $lst = json_decode((string)@file_get_contents($sf), true) ?: []; $lst['reset'] = time(); file_put_contents($sf, json_encode($lst), LOCK_EX);   // gelöscht bleibt gelöscht (Besucherzahl wird nicht aus alten Protokollen neu berechnet)
       $note = $w === 'heute' ? '✅ Die Zahlen von heute wurden gelöscht.' : '✅ Alle Statistikdaten wurden gelöscht.'; }
   } elseif ($_POST['act'] === 'pw') {
     $n = (string)($_POST['neu'] ?? '');

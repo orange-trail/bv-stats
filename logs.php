@@ -70,19 +70,19 @@ function bv_logs_run(){
       $ti->execute([$key, html_entity_decode(trim($tm[1]), ENT_QUOTES, 'UTF-8')]); }
     $n++;
   }
-  $db->commit(); $uq = bv_uniq($dir, $bot, $asset, $self); $st['ts'] = $max; $st['last'] = date('Y-m-d H:i'); file_put_contents($sf, json_encode($st), LOCK_EX);
+  $db->commit(); $uq = bv_uniq($dir, $bot, $asset, $self, (int)($st['reset'] ?? 0)); $st['ts'] = $max; $st['last'] = date('Y-m-d H:i'); file_put_contents($sf, json_encode($st), LOCK_EX);
   flock($lock, LOCK_UN); return "$n Einträge gezählt · $uq Besucher heute · $own eigene ausgelassen · $dc aus Rechenzentren ausgelassen" . ($ipOnly ? " · $ipOnly mit deiner IP, aber anderem Browser" : "");
 }
 // Besucher pro Tag = verschiedene Geräte (Netz + Browser). Wird bei jedem Lauf direkt aus den vorhandenen Protokollen neu gezählt;
 // gespeichert wird nur die Zahl je Tag (für heute und gestern, nie kleiner als vorher, weil ältere Protokolle wegrotieren).
-function bv_uniq($dir, $bot, $asset, $self){
+function bv_uniq($dir, $bot, $asset, $self, $reset = 0){   // $reset: nach „Löschen“ im Dashboard nichts Älteres neu zählen
   $days = [];
   foreach (['access_ssl_log', 'proxy_access_ssl_log'] as $b) foreach (["$b.processed.1", "$b.processed", $b] as $f) { $h = @fopen("$dir/$f", 'r'); if (!$h) continue;
     while (($l = fgets($h)) !== false) {
       if (!preg_match('~^(\S+) \S+ \S+ \[([^\]]+)\] "GET (\S+) [^"]*" (200|304) \S+ "[^"]*" "([^"]*)"~', $l, $m)) continue;
       [$path, $qs] = array_pad(explode('?', $m[3], 2), 2, '');
       if (strpos($qs, 'sw=1') !== false || preg_match($bot, $m[5]) || preg_match($asset, $path) || preg_match('~^/(dev|\.well-known)/~', $path) || bv_datacenter($m[1])) continue;
-      $t = strtotime(str_replace('/', ' ', preg_replace('~:~', ' ', $m[2], 1))); if (!$t) continue;
+      $t = strtotime(str_replace('/', ' ', preg_replace('~:~', ' ', $m[2], 1))); if (!$t || $t < $reset) continue;
       if ($self && ($sh = $self[bv_selfhash($m[1], $m[5])] ?? null) && $t >= $sh[0] - 43200 && $t <= $sh[1]) continue;
       $days[date('Y-m-d', $t)][md5(bv_net($m[1]) . '|' . $m[5])] = 1; }
     fclose($h); }
