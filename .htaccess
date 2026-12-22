@@ -1,3 +1,4 @@
+# Statistik stats.bitcoinvoyage.de: interne Dateien sperren, Sicherheits-Header
 <FilesMatch "^(lib\.php|logs\.php|README\.md|.*\.sqlite.*)$">
   Require all denied
 </FilesMatch>
