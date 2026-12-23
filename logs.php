@@ -83,7 +83,7 @@ function bv_logs_run(){
     $n++;
   }
   $db->commit(); $uq = bv_uniq($dir, $bot, $asset, $self, (int)($st['reset'] ?? 0)); $st['ts'] = $max; $st['last'] = date('Y-m-d H:i'); file_put_contents($sf, json_encode($st), LOCK_EX);
-  flock($lock, LOCK_UN); return "$n Einträge gezählt · $uq Besucher heute · $own eigene ausgelassen · $dc aus Rechenzentren ausgelassen · $noJs Abrufe ohne Browser ausgelassen" . ($ipOnly ? " · $ipOnly mit deiner IP, aber anderem Browser" : "");
+  flock($lock, LOCK_UN); return "$n Einträge gezählt · $uq Besucher heute · $own eigene ausgelassen · $dc aus Rechenzentren ausgelassen · $noJs Abruf(e) ohne Browser ausgelassen" . ($ipOnly ? " · $ipOnly mit deiner IP, aber anderem Browser" : "");
 }
 // Besucher pro Tag = verschiedene Geräte (Netz + Browser). Wird bei jedem Lauf direkt aus den vorhandenen Protokollen neu gezählt;
 // gespeichert wird nur die Zahl je Tag (für heute und gestern, nie kleiner als vorher, weil ältere Protokolle wegrotieren).

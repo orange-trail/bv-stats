@@ -145,8 +145,8 @@ $data = [
 <div class="chart" id="ch"><svg id="sv" preserveAspectRatio="none"></svg><div class="tip" id="tip"></div></div></section>
 <div class="grid"><section class="card"><h2>Top-Seiten</h2><div class="chips" id="wf"></div><div id="pages"></div></section>
 <section class="card"><h2>Herkunft</h2><div id="refs"></div></section></div>
-<div class="grid"><section class="card"><h2>🛒 Klicks auf Herstellerlinks</h2><p class="rate" id="krate"></p><div id="klick"></div></section><section class="card"><h2>Geräte</h2><div id="dev"></div></section></div>
-<div class="grid"><section class="card"><h2>📣 Kampagnen <span class="lg">Link mit ?von=…</span></h2><div id="camp"></div></section></div>
+<div class="grid"><section class="card"><h2>Geräte</h2><div id="dev"></div></section>
+<section class="card"><h2>📣 Kampagnen <span class="lg">Link mit ?von=…</span></h2><div id="camp"></div></section></div>
 <div class="grid"><section class="card"><h2>🕐 Wann sind Besucher da? <span class="lg">Seitenaufrufe je Stunde und Wochentag</span></h2><div id="when"></div></section><section class="card"><h2>🔗 Tote Links (404) <span class="lg">Aufgerufene Adressen, die es nicht gibt</span></h2><div id="f404"></div></section></div>
 <section class="card" style="margin-top:12px"><h2>👍 Level-Bewertungen <span class="lg">Was gefällt, was nicht? Schlechteste oben</span></h2><div id="bew"></div></section>
 <details class="card set"><summary><h2 style="margin:0">🔍 Diagnose: letzte Seitenaufrufe</h2></summary>
@@ -190,9 +190,9 @@ $("kpi").innerHTML = [["Besucher heute", D.utoday, delta(D.utoday, D.uyest) + `<
 // Diagramm
 const S = Object.entries(D.series), sv = $("sv"), tip = $("tip");
 function draw(){ const w = sv.clientWidth || 600, h = 230, pl = 34, pb = 22, pt = 8, n = S.length;
-  const mx = Math.max(4, ...S.map(s => Math.max(s[1][0], s[1][1]))), nice = Math.pow(10, Math.floor(Math.log10(mx))), top = Math.ceil(mx / nice * 1.1) * nice;
+  const mx = Math.max(4, ...S.map(s => Math.max(s[1][0], s[1][1]))), st = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 1e4, 2e4, 5e4, 1e5].find(v => Math.ceil(mx * 1.1 / v) <= 5) || 1e5, cnt = Math.ceil(mx * 1.1 / st), top = st * cnt;   // glatte Schritte, höchstens 5 Linien
   const x = i => pl + (i + .5) * (w - pl) / n, y = v => pt + (h - pt - pb) * (1 - v / top), bw = Math.max(1.5, (w - pl) / n * .62);
-  let g = ""; for (let k = 0; k <= 4; k++){ const v = top * k / 4, yy = y(v); g += `<line x1="${pl}" x2="${w}" y1="${yy}" y2="${yy}" stroke="#262f63"/><text x="${pl - 6}" y="${yy + 4}" fill="#98a0cc" font-size="11" text-anchor="end">${fmt(Math.round(v))}</text>`; }
+  let g = ""; for (let k = 0; k <= cnt; k++){ const v = st * k, yy = y(v); g += `<line x1="${pl}" x2="${w}" y1="${yy}" y2="${yy}" stroke="#262f63"/><text x="${pl - 6}" y="${yy + 4}" fill="#98a0cc" font-size="11" text-anchor="end">${fmt(Math.round(v))}</text>`; }
   const step = Math.ceil(n / (w < 500 ? 5 : 9));
   S.forEach(([d, v], i) => { const r = Math.min(4, bw / 3); g += `<rect x="${x(i) - bw / 2}" y="${y(v[0])}" width="${bw}" height="${Math.max(0, h - pb - y(v[0]))}" rx="${r}" fill="#f7931a33"/><rect x="${x(i) - bw / 2}" y="${y(v[3])}" width="${bw}" height="${Math.max(0, h - pb - y(v[3]))}" rx="${r}" fill="url(#gd)"/>`;
     if (i % step === 0 || i === n - 1 && n < 10) g += `<text x="${x(i)}" y="${h - 5}" fill="#98a0cc" font-size="11" text-anchor="middle">${d.slice(8)}.${d.slice(5, 7)}.</text>`; });
@@ -224,15 +224,11 @@ const donut = (el, rows, names, cols) => { const tot = rows.reduce((a, r) => a +
 donut($("dev"), D.dev, {m: "📱 Handy", t: "📟 Tablet", d: "💻 Desktop"}, {m: "#f7931a", t: "#ff7aa8", d: "#5fd3c8"});
 const evl = (pre, lab) => D.ev.filter(([k]) => k.startsWith(pre)).map(([k, n]) => [k.slice(pre.length), n]);
 const evLab = k => { const [w, l] = k.split("/"), wn = W[w] || (w === "finale" ? "🐉 Finale" : w); return l ? `${esc(l[0].toUpperCase() + l.slice(1))}<em>${esc(wn)}</em>` : esc(wn); };
-const HW = {bitbox: "BitBox02 Nova", bitbox02: "BitBox02", trezor: "Trezor Safe 3", trezor5: "Trezor Safe 5", trezor7: "Trezor Safe 7", seedor: "Seedor (VOYAGE)", bbsteel: "BitBox Steelwallet", bbbags: "BitBox Bags", b21: "21bitcoin", coinfinity: "Coinfinity", pocket: "Pocket"};
 // Level-Bewertungen: bew/<level>/gut|schlecht → je Level 👍 und 👎, schlechteste Quote zuerst (dort lohnt sich Nacharbeit)
 { const R = {}; evl("bew/").forEach(([k, n]) => { const [id, v] = k.split("/"); R[id] = R[id] || [0, 0]; R[id][v === "gut" ? 0 : 1] += n; });
   const rows = Object.entries(R).map(([id, [u, d]]) => [id, u, d, u / (u + d)]).sort((a, b) => a[3] - b[3] || (b[1] + b[2]) - (a[1] + a[2]));
   $("bew").innerHTML = rows.length ? rows.map(([id, u, d, q]) => `<div class="row"><u style="width:${(q * 100).toFixed(1)}%;background:${q >= .7 ? "#34d98255" : q >= .4 ? "#ffc94d55" : "#ff5c7355"}"></u><span>${esc(D.titles["bew/" + id] || id)}<em>${esc(id)}</em></span><b>👍 ${fmt(u)} · 👎 ${fmt(d)} · ${Math.round(q * 100)} %</b></div>`).join("")
     : `<div class="empty">Noch keine Bewertungen in diesem Zeitraum.</div>`; }
-// Klickrate: Klicks auf Herstellerlinks je Aufruf von Ausrüstung und Kaufen
-{ const kl = evl("klick/").reduce((a, [, n]) => a + n, 0), pv = D.pages.filter(([k]) => /\/(ausruestung|kaufen)\/$/.test(k)).reduce((a, [, n]) => a + n, 0);
-  $("krate").innerHTML = pv ? `Klickrate <b>${(kl / pv * 100).toLocaleString("de-DE", {maximumFractionDigits: 1})} %</b> · ${fmt(kl)} Klicks bei ${fmt(pv)} Aufrufen von Ausrüstung und Kaufen` : "Klickrate: noch keine Aufrufe von Ausrüstung oder Kaufen."; }
 // Wann: Stunden (0–23) und Wochentage (Mo–So) als kleine Balken
 { const H = Array(24).fill(0); D.hours.forEach(([h, n]) => H[+h] = n); const WD = Array(7).fill(0); Object.entries(D.series).forEach(([d, v]) => WD[(new Date(d + "T12:00").getDay() + 6) % 7] += v[0]);
   const bars = (a, lab) => { const mx = Math.max(1, ...a), top = a.indexOf(Math.max(...a)); return `<div class="bars">${a.map((n, i) => `<div title="${lab[i]}: ${fmt(n)}"><u style="height:${(n / mx * 100).toFixed(0)}%" class="${i === top && n ? "top" : ""}"></u><small>${lab[i]}</small></div>`).join("")}</div>`; };
@@ -240,7 +236,6 @@ const HW = {bitbox: "BitBox02 Nova", bitbox02: "BitBox02", trezor: "Trezor Safe 
   $("when").innerHTML = sum ? bars(H, H.map((_, i) => i % 3 ? "" : String(i))) + `<p class="rate">Am meisten los: <b>${bh}–${bh + 1} Uhr</b>${WD.some(Boolean) ? ` · <b>${["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"][bw]}</b>` : ""}</p>` + bars(WD, WN)
     : `<div class="empty">Noch keine Daten in diesem Zeitraum (Stunden werden ab jetzt gezählt).</div>`; }
 list($("f404"), evl("404/"), {lab: k => esc("/" + k), lim: 8});
-list($("klick"), evl("klick/"), {lab: k => `${esc(HW[k] || k)}<em>${esc(D.titles["klick/" + k] || "")}</em>`, lim: 10});
 const camp = $("camp"); D.camp.length ? list(camp, D.camp, {lab: esc, s: 1}) : camp.innerHTML = `<div class="empty">Noch keine. Tipp: In Instagram-Bio und Posts <b>bitcoinvoyage.de/?von=insta</b> verlinken, bei TikTok <b>?von=tiktok</b>, bei YouTube <b>?von=youtube</b>.</div>`;
 // Live: Kacheln „heute“ jede Minute aktualisieren (nur solange die Seite sichtbar ist)
 setInterval(() => { if (document.hidden) return; fetch("?live=1", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(o => { if (!o) return;
