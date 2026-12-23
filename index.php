@@ -152,7 +152,7 @@ $data = [
 <details class="card set"><summary><h2 style="margin:0">🔍 Diagnose: letzte Seitenaufrufe</h2></summary>
 <?php $ipn = function_exists('bv_ip') ? bv_ip() : ($_SERVER['REMOTE_ADDR'] ?? ''); $sh = fn($ip) => strpos($ip, ':') !== false ? implode(':', array_slice(explode(':', $ip), 0, 2)) . ':…' : implode('.', array_slice(explode('.', $ip), 0, 2)) . '.…'; ?>
 <p class="muted">Dein Gerät hier: IP <?= h($sh($ipn)) ?> · Gerät <?= h(substr(md5((function_exists('bv_net') ? bv_net($ipn) : $ipn) . '|' . ($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 4)) ?> · REMOTE_ADDR <?= h($sh($_SERVER['REMOTE_ADDR'] ?? '')) ?><?= !empty($_SERVER['HTTP_X_REAL_IP']) ? ' · X-Real-IP ' . h($sh($_SERVER['HTTP_X_REAL_IP'])) : '' ?><?= !empty($_SERVER['HTTP_X_FORWARDED_FOR']) ? ' · XFF ' . h($sh($_SERVER['HTTP_X_FORWARDED_FOR'])) : '' ?></p>
-<div style="overflow-x:auto"><table style="font-size:12px;border-collapse:collapse;width:100%"><tr><th>Zeit</th><th>Log</th><th>Pfad</th><th>St.</th><th>IP</th><th>Gerät</th><th>Eigen?</th><th>Browser</th></tr>
+<div style="overflow-x:auto"><table style="font-size:12px;border-collapse:collapse;width:100%"><tr><th>Zeit</th><th>Log</th><th>Pfad</th><th>St.</th><th>IP</th><th>Gerät</th><th>Wer?</th><th>Browser</th></tr>
 <?php $dbg = []; try { $dbg = function_exists('bv_logs_debug') ? bv_logs_debug() : [['', 'logs.php ist noch die alte Version – bitte neu hochladen']]; } catch (Throwable $e) { $dbg = [['', 'Fehler: ' . $e->getMessage()]]; } ?>
 <?php foreach ($dbg as $r): ?><tr><?php foreach (array_slice($r, 1) as $c): ?><td style="padding:3px 5px;border-top:1px solid #262f63;white-space:nowrap"><?= h($c) ?></td><?php endforeach; ?></tr><?php endforeach; ?>
 </table></div></details>
