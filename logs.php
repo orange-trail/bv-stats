@@ -6,13 +6,13 @@ require_once __DIR__ . '/lib.php';
 
 $bvBot = '~bot|crawl|spider|wayback|archive|ia_archiver|slurp|preview|headless|lighthouse|pagespeed|facebookexternalhit|whatsapp|telegram|discord|curl|wget|python|go-http|java/|okhttp|httpclient|axios|node-fetch|scan|check|monitor|uptime|feed|validator|semrush|ahrefs|mj12|dotbot|petal|bytespider|gptbot|claude|perplexity|^-?$~i';   // Programme, Vorschauen, Archive, Prüf-Dienste
 // Echte Browser laden zum Seitenaufruf das Spiel-Skript bzw. die Gestaltung mit (auch mit Offline-Funktion, die fragt beim Server nach).
-// Scanner, Prüf-Dienste und Archive holen meist nur die HTML-Seite. Ein Aufruf zählt nur, wenn dasselbe Gerät ±10 Min. so eine Datei lädt.
+// Scanner, Prüf-Dienste und Archive holen meist nur die HTML-Seite. Ein Aufruf zählt nur, wenn dasselbe Gerät so eine Datei geladen hat.
 function bv_isbrowser($path){ return (bool)preg_match('~^/(lern\.(js|css)|sw\.js)$~', $path); }
-function bv_hashum($hum, $dk, $t){ foreach ($hum[$dk] ?? [] as $h) if (abs($h - $t) <= 600) return true; return false; }
+function bv_hashum($hum, $dk, $t = 0){ return !empty($hum[$dk]); }   // irgendwann in den vorhandenen Protokollen (auch wenn der Browser die Dateien später aus dem Zwischenspeicher nimmt)
 function bv_logs_run(){
   $root = dirname(__DIR__, 2);                                    // Webspace (…/hosting…/)
   $dir = "$root/logs/bitcoinvoyage.de"; $site = "$root/bitcoinvoyage.de/httpdocs";
-  $files = []; foreach (['access_ssl_log', 'proxy_access_ssl_log'] as $b) foreach (["$b.processed", $b] as $f) if (@is_readable("$dir/$f")) $files[] = "$dir/$f";
+  $files = []; foreach (['access_ssl_log', 'proxy_access_ssl_log'] as $b) foreach (["$b.processed.1", "$b.processed", $b] as $f) if (@is_readable("$dir/$f")) $files[] = "$dir/$f";
   if (!$files) return 'Keine Protokolle lesbar (' . $dir . ')';
   $lock = fopen(bv_dir() . '/logs.lock', 'c'); if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return 'läuft bereits';
   $sf = bv_dir() . '/logs.json'; $st = json_decode((string)@file_get_contents($sf), true) ?: ['ts' => 0];
@@ -36,12 +36,13 @@ function bv_logs_run(){
     while (($l = fgets($h)) !== false) {
       // Kombiniertes Format: IP - - [22/Dec/2026:19:54:41 +0100] "GET /pfad HTTP/2.0" 200 123 "Referer" "User-Agent"
       if (!preg_match('~^(\S+) \S+ \S+ \[([^\]]+)\] "(GET|HEAD) (\S+) [^"]*" (\d{3}) \S+ "([^"]*)" "([^"]*)"~', $l, $m)) continue;
-      $t = strtotime(str_replace('/', ' ', preg_replace('~:~', ' ', $m[2], 1))); if (!$t || $t <= $st['ts'] - 1800 || $t > $now - 120) continue;   // die letzten 2 Min. erst beim nächsten Lauf (Browser lädt Dateien nach)
+      $t = strtotime(str_replace('/', ' ', preg_replace('~:~', ' ', $m[2], 1))); if (!$t || $t > $now - 120) continue;
+      if (bv_isbrowser(explode('?', $m[4], 2)[0])) { if ($m[5] < 400) $hum[md5(bv_net($m[1]) . "|$m[7]")] = 1; continue; }   // Browser-Merkmal aus allen vorhandenen Zeilen
+      if ($t <= $st['ts'] - 1800) continue;   // die letzten 2 Min. erst beim nächsten Lauf (Browser lädt Dateien nach)
       $old = $t <= $st['ts'];   // die 30 Min. davor nur als Zusammenhang (schon gezählt)
       $sig = md5("$t|$m[1]|$m[4]|$m[7]"); if (isset($seen[$sig])) continue; $seen[$sig] = 1;   // gleiche Anfrage in beiden Protokollen nur einmal
       if (!$old && $t > $max) $max = $t;
       [$path, $qs] = array_pad(explode('?', $m[4], 2), 2, ''); $path = rawurldecode($path); parse_str($qs, $q);
-      if (bv_isbrowser($path)) { $hum[md5(bv_net($m[1]) . "|$m[7]")][] = $t; continue; }
       if ($m[3] !== 'GET' || isset($q['sw']) || preg_match($bot, $m[7]) || preg_match($asset, $path)) continue;   // sw=1: Vorab-Laden durch die Offline-Funktion
       if (preg_match('~^/(dev|\.well-known)/~', $path)) continue;
       if (bv_datacenter($m[1])) { if (!$old) $dc++; continue; }   // Rechenzentrum, kein Mensch
@@ -61,12 +62,12 @@ function bv_logs_run(){
   // Die Zuordnung passiert nur im Arbeitsspeicher während dieses Laufs, gespeichert wird davon nichts.
   $last = []; $lastPage = [];
   foreach ($rows as [$t, $code, $path, $q, $ref, $ua, $ip, $old]) {
-    $day = date('Y-m-d', $t);
+    $day = date('Y-m-d', $t); $dk = md5(bv_net($ip) . "|$ua");
+    if (!bv_hashum($hum, $dk)) { if (!$old) $noJs++; continue; }   // nur echte Browser: laden das Spiel-Skript mit
     if ($code === 404) { if ($old) continue; if (preg_match('~\.(?!html$)\w{1,5}$|wp-|xmlrpc|\.env|cgi-bin|phpmyadmin~i', $path)) continue; $k = '404' . preg_replace('~[^\w\-/]~', '', $path); if (strlen($k) > 4 && strlen($k) < 120) { bv_add($day, 'ev', $cap($day, 'ev', $k)); $n++; } continue; }
     if ($code !== 200 && $code !== 304) continue;
     if (!preg_match('~^/[\w\-./]*$~', $path)) continue;
     if (substr($path, -11) === '/index.html') $path = substr($path, 0, -10);
-    $dk = md5(bv_net($ip) . "|$ua"); if (!bv_hashum($hum, $dk, $t)) { if (!$old) $noJs++; continue; }   // nur echte Browser: laden das Spiel-Skript mit
     $visit = !isset($last[$dk]) || $t - $last[$dk] > 1800; $again = !$visit && isset($lastPage["$dk$path"]) && $t - $lastPage["$dk$path"] <= 1800;
     $last[$dk] = $t; $lastPage["$dk$path"] = $t;
     if ($old || $again) continue;
