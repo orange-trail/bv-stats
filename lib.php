@@ -43,6 +43,8 @@ function bv_selfhash($ip, $ua){ $ip = bv_net($ip); $f = bv_dir() . '/salt'; $sal
 function bv_ip(){ $r = $_SERVER['REMOTE_ADDR'] ?? '';
   if ((!filter_var($r, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) || $r === ($_SERVER['SERVER_ADDR'] ?? '')) && !empty($_SERVER['HTTP_X_REAL_IP'])) $r = $_SERVER['HTTP_X_REAL_IP'];
   return $r; }
+// Persönlicher Schlüssel des Betreibers (aus dem geheimen Salz abgeleitet): steht im „Zur Website“-Link und im Browser des Betreibers
+function bv_owner_token(){ bv_selfhash('', ''); return substr(hash_hmac('sha256', 'ich', (string)@file_get_contents(bv_dir() . '/salt')), 0, 24); }
 function bv_self_mark(){ $f = bv_dir() . '/self.json'; $now = time(); $all = json_decode((string)@file_get_contents($f), true) ?: [];
   $all = array_filter($all, fn($v) => $v[1] > $now - 86400);   // abgelaufene entfernen (1 Tag Nachlauf für die Auswertung)
   $ip = bv_ip(); $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';

@@ -138,7 +138,7 @@ $data = [
 ?>
 <header><h1>📊 Bitcoin <span>Voyage</span> · Statistik</h1>
 <nav class="rg"><?php foreach ($R as $k => $l): ?><a href="?r=<?= $k ?>" class="<?= $k === $days ? 'on' : '' ?>"><?= $l ?></a><?php endforeach; ?></nav>
-<a class="out" href="?csv=1&amp;r=<?= $days ?>">⬇️ CSV</a><a class="out" href="https://bitcoinvoyage.de/" title="Website öffnen, ohne mitgezählt zu werden">🌊 Zur Website</a><a class="out" href="?logout=1">Abmelden</a></header>
+<a class="out" href="?csv=1&amp;r=<?= $days ?>">⬇️ CSV</a><a class="out" href="https://bitcoinvoyage.de/?ich=<?= h(bv_owner_token()) ?>" title="Website öffnen; dieses Gerät meldet sich danach bei jedem Besuch selbst ab">🌊 Zur Website</a><a class="out" href="?logout=1">Abmelden</a></header>
 <p class="live"><i></i> Live · aktualisiert <span id="lt"><?= date('H:i') ?></span></p>
 <section class="kpi" id="kpi"></section>
 <section class="card"><h2>Verlauf <span class="lg"><span><i style="background:var(--gold)"></i>Besuche</span><span><i style="background:#f7931a55"></i>Aufrufe</span></span></h2>

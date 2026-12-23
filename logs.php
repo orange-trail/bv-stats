@@ -20,7 +20,7 @@ function bv_logs_run(){
     foreach ($c[1] as $i => $ids) foreach (json_decode("[$ids]") as $id) $map[$id] = '/' . $W[$i];
   if (preg_match('/const PRO = (\[\[.*?\]\]);/', $js, $m)) foreach ((array)json_decode($m[1]) as $i => $ids) foreach ($ids as $id) $map[$id] = '/' . $W[$i] . '/profi';
 
-  $bot = '~bot|crawl|spider|slurp|preview|headless|lighthouse|pagespeed|facebookexternalhit|whatsapp|telegram|discord|curl|wget|python|go-http|java/|okhttp|httpclient|axios|node-fetch|scan|monitor|uptime|feed|validator|semrush|ahrefs|mj12|dotbot|petal|bytespider|gptbot|claude|perplexity|^-?$~i';
+  $bot = '~bot|crawl|spider|wayback|archive|ia_archiver|slurp|preview|headless|lighthouse|pagespeed|facebookexternalhit|whatsapp|telegram|discord|curl|wget|python|go-http|java/|okhttp|httpclient|axios|node-fetch|scan|monitor|uptime|feed|validator|semrush|ahrefs|mj12|dotbot|petal|bytespider|gptbot|claude|perplexity|^-?$~i';
   $asset = '~\.(css|js|mjs|png|jpe?g|gif|webp|avif|svg|ico|json|webmanifest|woff2?|ttf|mp3|mp4|ogg|wav|txt|xml|pdf|map|zip)$~i';
   $self = json_decode((string)@file_get_contents(bv_dir() . '/self.json'), true) ?: [];   // Geräte des Betreibers (eingeloggt im Dashboard)
   $seen = []; $rows = []; $max = $st['ts']; $own = 0; $ipOnly = 0; $dc = 0;
