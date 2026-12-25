@@ -182,8 +182,8 @@ const D = <?= json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
 const $ = id => document.getElementById(id), fmt = n => Number(n).toLocaleString("de-DE"), esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const W = {"w1-geld":"Welt 1 · Geld","w2-warum":"Welt 2 · Warum","w3-technik":"Welt 3 · Technik","w4-sicher":"Welt 4 · Sicher","w5-bezahlen":"Welt 5 · Bezahlen","w6-handeln":"Welt 6 · Handeln"};
 const delta = (a, b) => !b ? "" : (a >= b ? `<i class="up">▲ ${Math.round((a - b) / b * 100)} %</i>` : `<i class="dn">▼ ${Math.round((b - a) / b * 100)} %</i>`);
-$("kpi").innerHTML = [["Besucher heute", D.utoday, delta(D.utoday, D.uyest) + `<i>${D.uyest ? " ggü. gestern (" + fmt(D.uyest) + ") · " : ""}verschiedene Geräte</i>`],
-  ["Besuche heute", D.vtoday, delta(D.vtoday, D.vyest) + `<i>${fmt(D.today)} Aufrufe</i>`],
+$("kpi").innerHTML = [["Besucher heute", D.utoday, `<i>verschiedene Geräte</i><br>` + delta(D.utoday, D.uyest) + (D.uyest ? `<i> ggü. gestern (${fmt(D.uyest)})</i>` : "")],
+  ["Besuche heute", D.vtoday, `<i>${fmt(D.today)} Aufrufe</i><br>` + delta(D.vtoday, D.vyest) + (D.vyest ? `<i> ggü. gestern (${fmt(D.vyest)})</i>` : "")],
   [`Besuche ${D.days} Tage`, D.vis[0], delta(D.vis[0], D.vis[1]) + (D.vis[1] ? `<i> ggü. den ${D.days} Tagen davor</i><br>` : "") + ` <i>${fmt(D.pv[0])} Aufrufe${D.vis[0] ? " · " + (D.pv[0] / D.vis[0]).toLocaleString("de-DE", {maximumFractionDigits: 1}) + " je Besuch" : ""}</i>`],
   ["Besucher Ø pro Tag", Math.round(D.uavg / D.udays * 10) / 10, `<i>über ${D.udays} Tag${D.udays > 1 ? "e" : ""} mit Daten</i>`]]   // Besucher = verschiedene Geräte je Tag (aus den Server-Protokollen)
   .map(([l, v, s]) => `<div class="card"><small>${l}</small><b>${fmt(v)}</b>${s || "<i>&nbsp;</i>"}</div>`).join("");
