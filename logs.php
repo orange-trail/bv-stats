@@ -95,7 +95,7 @@ function bv_uniq($dir, $bot, $asset, $self, $reset = 0){   // $reset: nach „L�
       [$path, $qs] = array_pad(explode('?', $m[3], 2), 2, '');
       if (bv_isbrowser($path)) { $hum[md5(bv_net($m[1]) . '|' . $m[5])][] = strtotime(str_replace('/', ' ', preg_replace('~:~', ' ', $m[2], 1))); continue; }
       if (strpos($qs, 'sw=1') !== false || preg_match($bot, $m[5]) || preg_match($asset, $path) || preg_match('~^/(dev|\.well-known)/~', $path) || bv_datacenter($m[1])) continue;
-      $t = strtotime(str_replace('/', ' ', preg_replace('~:~', ' ', $m[2], 1))); if (!$t || $t < $reset) continue;
+      $t = strtotime(str_replace('/', ' ', preg_replace('~:~', ' ', $m[2], 1))); if (!$t || $t < $reset || $t > time() - 120) continue;   // wie die Besuche: die letzten 2 Min. erst beim nächsten Lauf
       if ($self && ($sh = $self[bv_selfhash($m[1], $m[5])] ?? null) && $t >= $sh[0] - 43200 && $t <= $sh[1]) continue;
       $days[date('Y-m-d', $t)][md5(bv_net($m[1]) . '|' . $m[5])][] = $t; }
     fclose($h); }
