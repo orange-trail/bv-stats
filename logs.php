@@ -7,7 +7,7 @@ require_once __DIR__ . '/lib.php';
 $bvBot = '~bot|crawl|spider|wayback|archive|ia_archiver|slurp|preview|headless|lighthouse|pagespeed|facebookexternalhit|whatsapp|telegram|discord|curl|wget|python|go-http|java/|okhttp|httpclient|axios|node-fetch|scan|check|monitor|uptime|feed|validator|semrush|ahrefs|mj12|dotbot|petal|bytespider|gptbot|claude|perplexity|^-?$~i';   // Programme, Vorschauen, Archive, Prüf-Dienste
 // Echte Browser laden zum Seitenaufruf das Spiel-Skript bzw. die Gestaltung mit (auch mit Offline-Funktion, die fragt beim Server nach).
 // Scanner, Prüf-Dienste und Archive holen meist nur die HTML-Seite. Ein Aufruf zählt nur, wenn dasselbe Gerät so eine Datei geladen hat.
-function bv_isbrowser($path){ return (bool)preg_match('~^/(lern\.(js|css)|sw\.js)$~', $path); }
+function bv_isbrowser($path){ return $path === '/hi.txt'; }   // nur echte Menschen: lern.js ruft hi.txt erst nach Tippen/Scrollen ab (Crawler tun das nicht)
 function bv_hashum($hum, $dk, $t = 0){ return !empty($hum[$dk]); }   // irgendwann in den vorhandenen Protokollen (auch wenn der Browser die Dateien später aus dem Zwischenspeicher nimmt)
 function bv_logs_run(){
   $root = dirname(__DIR__, 2);                                    // Webspace (…/hosting…/)
@@ -17,9 +17,9 @@ function bv_logs_run(){
   $lock = fopen(bv_dir() . '/logs.lock', 'c'); if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return 'läuft bereits';
   $sf = bv_dir() . '/logs.json'; $st = json_decode((string)@file_get_contents($sf), true) ?: ['ts' => 0];
   if (!$st['ts']) $st['ts'] = time() - 3600;                       // beim ersten Lauf nur die letzte Stunde (davor zählte der alte Zähler)
-  if (($st['v'] ?? 0) < 2) {   // einmalig: heute neu auswerten, jetzt nur mit echten Browsern (Bots von heute fliegen raus)
+  if (($st['v'] ?? 0) < 3) {   // einmalig: heute neu auswerten, jetzt nur Geräte mit Interaktion (hi.txt)
     $today = strtotime('today'); bv_db()->prepare("DELETE FROM hits WHERE day=? AND kind IN ('pv','page','hour','visit','ref','camp','dev','uniq','ev')")->execute([date('Y-m-d')]);
-    $st['ts'] = max($today, (int)($st['reset'] ?? 0)); $st['reset'] = $st['ts']; $st['v'] = 2; }
+    $st['ts'] = max($today, (int)($st['reset'] ?? 0)); $st['reset'] = $st['ts']; $st['v'] = 3; }
 
   // Welten-Zuordnung wie im Browser-Zähler: /w3-technik/mining/ bzw. /w3-technik/profi/merkle/
   $W = ['w1-geld', 'w2-warum', 'w3-technik', 'w4-sicher', 'w5-bezahlen', 'w6-handeln']; $map = [];
