@@ -17,9 +17,9 @@ function bv_logs_run(){
   $lock = fopen(bv_dir() . '/logs.lock', 'c'); if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return 'läuft bereits';
   $sf = bv_dir() . '/logs.json'; $st = json_decode((string)@file_get_contents($sf), true) ?: ['ts' => 0];
   if (!$st['ts']) $st['ts'] = time() - 3600;                       // beim ersten Lauf nur die letzte Stunde (davor zählte der alte Zähler)
-  if (($st['v'] ?? 0) < 3) {   // einmalig: heute neu auswerten, jetzt nur Geräte mit Interaktion (hi.txt)
-    $today = strtotime('today'); bv_db()->prepare("DELETE FROM hits WHERE day=? AND kind IN ('pv','page','hour','visit','ref','camp','dev','uniq','ev')")->execute([date('Y-m-d')]);
-    $st['ts'] = max($today, (int)($st['reset'] ?? 0)); $st['reset'] = $st['ts']; $st['v'] = 3; }
+  if (($st['v'] ?? 0) < 4) {   // einmalig: Crawler-Zahlen seit Start (23.12.) löschen, heute neu auswerten (nur Geräte mit Interaktion, hi.txt)
+    $today = strtotime('today'); bv_db()->prepare("DELETE FROM hits WHERE day>=? AND (kind IN ('pv','page','hour','visit','ref','camp','dev','uniq') OR (kind='ev' AND k LIKE '404%'))")->execute(['2026-12-23']);   // Bewertungen/Ereignisse aus count.php bleiben
+    $st['ts'] = max($today, (int)($st['reset'] ?? 0)); $st['reset'] = $st['ts']; $st['v'] = 4; }
 
   // Welten-Zuordnung wie im Browser-Zähler: /w3-technik/mining/ bzw. /w3-technik/profi/merkle/
   $W = ['w1-geld', 'w2-warum', 'w3-technik', 'w4-sicher', 'w5-bezahlen', 'w6-handeln']; $map = [];
